@@ -14,29 +14,40 @@
     for (const x of tries) { try { return JSON.parse(x); } catch (e) {} }
     throw new Error('The AI sent back something unreadable. Try again.');
   }
-  async function call(parts) {
+  async function call(parts, opts) {
+    opts = opts || {};
     const key = (S.settings.geminiKey || '').trim();
     if (!key) throw new Error('Add your Gemini key in Settings → Study (AI) first.');
     const list = [S.settings.geminiModel].concat(MODELS).filter((m, i, a) => m && a.indexOf(m) === i);
     let last = null;
     for (const m of list) {
-      let r, j;
-      try {
-        r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(m) + ':generateContent', {
-          method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-          body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM }] }, contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 24000 } })
-        });
-        j = await r.json().catch(() => ({}));
-      } catch (e) { throw new Error('No internet connection. Generating questions needs to be online.'); }
-      if (!r.ok) {
-        const msg = (j.error && j.error.message) || ('HTTP ' + r.status);
-        if (/API key/i.test(msg) || r.status === 401 || r.status === 403) throw new Error('Google rejected your key. Check it in Settings → Study (AI).');
-        if (r.status === 404 || r.status === 429 || r.status === 503) { last = r.status === 429 ? new Error('Gemini’s free limit was reached. Wait a minute and try again.') : new Error(msg); continue; }
-        throw new Error(msg);
+      for (const think of [true, false]) {
+        let r, j; const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), opts.timeout || 90000);
+        const gc = { responseMimeType: 'application/json', maxOutputTokens: opts.tokens || 24000 };
+        if (think) gc.thinkingConfig = /^gemini-2\./.test(m) ? { thinkingBudget: 0 } : { thinkingLevel: 'low' };
+        try {
+          r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(m) + ':generateContent', {
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, signal: ctl.signal,
+            body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM }] }, contents: [{ role: 'user', parts }], generationConfig: gc })
+          });
+          j = await r.json().catch(() => ({}));
+        } catch (e) {
+          clearTimeout(tm);
+          if (e && e.name === 'AbortError') { last = new Error('Gemini took too long to answer. Try again, or try a smaller file.'); break; }
+          throw new Error('No internet connection. Generating questions needs to be online.');
+        }
+        clearTimeout(tm);
+        if (!r.ok) {
+          const msg = (j.error && j.error.message) || ('HTTP ' + r.status);
+          if (r.status === 400 && think && /think/i.test(msg)) continue;
+          if (/API key/i.test(msg) || r.status === 401 || r.status === 403) throw new Error('Google rejected your key. Check it in Settings → Study (AI).');
+          if (r.status === 404 || r.status === 429 || r.status === 503) { last = r.status === 429 ? new Error('Gemini’s free limit was reached. Wait a minute and try again.') : new Error(msg); break; }
+          throw new Error(msg);
+        }
+        const c = (j.candidates || [])[0], txt = c && c.content && c.content.parts ? c.content.parts.filter(p => !p.thought).map(p => p.text || '').join('') : '';
+        if (!txt) { if (j.promptFeedback && j.promptFeedback.blockReason) throw new Error('Gemini blocked this material (' + j.promptFeedback.blockReason + ').'); last = new Error('The AI sent an empty reply.'); break; }
+        return parseJSON(txt);
       }
-      const c = (j.candidates || [])[0], txt = c && c.content && c.content.parts ? c.content.parts.map(p => p.text || '').join('') : '';
-      if (!txt) { if (j.promptFeedback && j.promptFeedback.blockReason) throw new Error('Gemini blocked this material (' + j.promptFeedback.blockReason + ').'); last = new Error('The AI sent an empty reply.'); continue; }
-      return parseJSON(txt);
     }
     throw last || new Error('No Gemini model was available.');
   }
@@ -85,13 +96,13 @@
 
   // ── step 1: what is this? ──
   AI.analyze = async parts => {
-    const r = await call(parts.concat([{ text: 'Look at the attached materials and reply with JSON: {"subject":"short school subject name, e.g. Precalculus, AP Statistics, Law","unit":"short unit or chapter name","kind":"math" if mostly worked problems with equations or calculations, otherwise "text","topics":["3 to 8 topics covered"]}' }]));
+    const r = await call(parts.concat([{ text: 'Look at the attached materials and reply with JSON: {"subject":"short school subject name, e.g. Precalculus, AP Statistics, Law","unit":"short unit or chapter name","kind":"math" if mostly worked problems with equations or calculations, otherwise "text","topics":["3 to 8 topics covered"]}' }]), { timeout: 40000, tokens: 2000 });
     return { subject: str(r.subject, 40) || 'New subject', unit: str(r.unit, 60) || 'Unit 1', kind: r.kind === 'math' ? 'math' : 'text', topics: (Array.isArray(r.topics) ? r.topics : []).map(t => str(t, 60)).filter(Boolean).slice(0, 8) };
   };
 
   // ── the student's own method (from a photo of their worked solution) ──
   AI.describeMethod = async parts => {
-    const r = await call(parts.concat([{ text: 'This is a student’s own worked solution. Describe their method and notation so another tutor could imitate it exactly: each move in order as short bullets, how they write fractions, how they write substitutions and differentials, what they cancel or cross out, and what they leave unsimplified. Reply with JSON: {"method":"..."}' }]));
+    const r = await call(parts.concat([{ text: 'This is a student’s own worked solution. Describe their method and notation so another tutor could imitate it exactly: each move in order as short bullets, how they write fractions, how they write substitutions and differentials, what they cancel or cross out, and what they leave unsimplified. Reply with JSON: {"method":"..."}' }]), { timeout: 40000, tokens: 3000 });
     return str(r.method, 2500);
   };
 
