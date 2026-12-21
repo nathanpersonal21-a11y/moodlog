@@ -169,24 +169,38 @@
 
   // ── the whole build, with progress callbacks ──
   AI.build = async (o, progress) => {
-    const out = [], flags = []; let dropped = 0;
+    const flags = []; let dropped = 0;
     const info = { unit: o.unit, topics: o.topics || [], kind: o.kind };
-    if (o.make.cards || o.make.tf) {
-      progress('Writing flashcards and true/false…');
-      const r = await call(o.parts.concat([{ text: CARDS_PROMPT(info) }]));
-      if (o.make.cards) (Array.isArray(r.cards) ? r.cards : []).map(cleanCard).filter(Boolean).forEach(c => out.push(c));
-      if (o.make.tf) (Array.isArray(r.tf) ? r.tf : []).map(cleanTf).filter(Boolean).forEach(c => out.push(c));
-      (Array.isArray(r.flags) ? r.flags : []).map(f => str(f, 300)).filter(Boolean).forEach(f => flags.push(f));
-    }
-    if (o.make.steps) {
-      progress('Building step-by-step problems…');
-      let items = await makeSteps(o.parts, info, o.method);
-      if (items.length) {
-        progress('Checking every step…');
-        try { const v = await verify(items); items = v.items; dropped = v.dropped; } catch (e) { items.forEach(i => { i.verified = false; }); }
-      }
-      items.forEach(i => out.push(i));
-    }
+    const state = {};
+    const upd = () => progress(Object.keys(state).map(k => state[k]).join(' · '));
+    const cardsJob = async () => {
+      if (!(o.make.cards || o.make.tf)) return [];
+      state.a = 'Writing flashcards and true/false…'; upd();
+      const out = [];
+      try {
+        const r = await call(o.parts.concat([{ text: CARDS_PROMPT(info) }]), { timeout: 120000, tokens: 12000 });
+        if (o.make.cards) (Array.isArray(r.cards) ? r.cards : []).map(cleanCard).filter(Boolean).forEach(c => out.push(c));
+        if (o.make.tf) (Array.isArray(r.tf) ? r.tf : []).map(cleanTf).filter(Boolean).forEach(c => out.push(c));
+        (Array.isArray(r.flags) ? r.flags : []).map(f => str(f, 300)).filter(Boolean).forEach(f => flags.push(f));
+      } finally { delete state.a; upd(); }
+      return out;
+    };
+    const stepsJob = async () => {
+      if (!o.make.steps) return [];
+      state.b = 'Building step-by-step problems…'; upd();
+      try {
+        let items = await makeSteps(o.parts, info, o.method);
+        if (items.length) {
+          state.b = 'Checking every step…'; upd();
+          try { const v = await verify(items); items = v.items; dropped = v.dropped; } catch (e) { items.forEach(i => { i.verified = false; }); }
+        }
+        return items;
+      } finally { delete state.b; upd(); }
+    };
+    const res = await Promise.allSettled([cardsJob(), stepsJob()]);
+    const out = [];
+    res.forEach(x => { if (x.status === 'fulfilled') x.value.forEach(i => out.push(i)); });
+    if (!out.length) { const bad = res.find(x => x.status === 'rejected'); throw bad ? bad.reason : new Error('Nothing could be made from this material.'); }
     return { items: out, flags, dropped };
   };
 })();
