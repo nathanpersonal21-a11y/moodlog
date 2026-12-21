@@ -17,6 +17,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/study.css">
 </head>
 <body>
 <div id="bg-layer"></div><div id="bg-dim"></div>
@@ -84,6 +86,7 @@
       </div>
       <div class="tab-panel" id="tab-trends"><div class="scroll"><div class="trends-body" id="trends-body"></div></div></div>
       <div class="tab-panel" id="tab-habits"><div class="scroll"><div class="habits-body" id="habits-body"></div></div></div>
+      <div class="tab-panel" id="tab-study"><div class="scroll"><div class="st-body" id="study-body"></div></div></div>
       <div class="tab-panel" id="tab-settings"><div class="scroll"><div class="set-body" id="settings-body"></div></div></div>
     </div>
     <nav class="tab-bar">
@@ -91,6 +94,7 @@
       <button class="tab" data-tab="todo"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12.5l3 3 5-6"/></svg>To-do</button>
       <button class="tab" data-tab="trends"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-9"/><path d="M15 6h6v6"/></svg>Trends</button>
       <button class="tab" data-tab="habits"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>Habits</button>
+      <button class="tab" data-tab="study"><svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5L2 9z"/><path d="M6 11.5V16c0 1.2 2.7 3 6 3s6-1.8 6-3v-4.5"/><path d="M22 9v6"/></svg>Study</button>
       <button class="tab" data-tab="settings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Settings</button>
     </nav>
   </div>
@@ -154,6 +158,10 @@
 <script src="js/trends.js"></script>
 <script src="js/sync.js"></script>
 <script src="js/reminders.js"></script>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="js/study-data.js"></script>
+<script src="js/study-ai.js"></script>
+<script src="js/study-ui.js"></script>
 <script src="js/settings.js"></script>
 <script src="js/app.js"></script>
 </body>

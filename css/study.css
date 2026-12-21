@@ -1,0 +1,57 @@
+/* Moodlog — Study tab */
+.st-body{padding:1.1rem 1.25rem 1.6rem;display:flex;flex-direction:column;gap:.85rem}
+.st-hdr{display:flex;align-items:center;gap:.8rem;min-height:44px}
+.st-title{font-family:'DM Serif Display',serif;font-size:24px;font-style:italic;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.st-row,.st-mode{display:flex;align-items:center;gap:.7rem;width:100%;text-align:left;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius);padding:.9rem 1rem;cursor:pointer;min-height:56px}
+.st-row:active,.st-mode:active{background:var(--bg3)}
+.st-row.static{cursor:default}
+.st-mode{flex-direction:column;align-items:flex-start;gap:.15rem}
+.st-row-main{flex:1;min-width:0}
+.st-row-t{font-size:15px;font-weight:500;color:var(--text)}
+.st-row-s{font-size:12px;color:var(--text3);margin-top:.15rem;line-height:1.4}
+.st-badge{font-size:11px;font-family:'DM Mono',monospace;color:var(--on-gold);background:var(--gold);border-radius:100px;padding:.15rem .55rem;white-space:nowrap}
+.st-chev{color:var(--text3);font-size:20px}
+.st-seg{display:flex;background:var(--bg2);border:1px solid var(--border2);border-radius:100px;padding:3px}
+.st-seg button{flex:1;background:none;border:none;border-radius:100px;padding:.5rem 0;font-size:13px;color:var(--text2);cursor:pointer;min-height:36px}
+.st-seg button.on{background:var(--gold);color:var(--on-gold);font-weight:500}
+.st-note,.st-empty,.st-due,.st-sum{display:flex;flex-direction:column;gap:.7rem}
+.st-empty-t,.st-due-t{font-family:'DM Serif Display',serif;font-size:19px;font-style:italic}
+.st-sum{align-items:center;text-align:center}
+.st-sum-n{font-family:'DM Serif Display',serif;font-size:40px;color:var(--gold)}
+.st-flag{font-size:13px;line-height:1.5;padding:.6rem .8rem;border-radius:12px;background:rgba(224,170,60,.14);border:1px solid rgba(224,170,60,.35);color:var(--text)}
+.st-files{display:flex;flex-direction:column;gap:.3rem}
+.st-file{display:flex;align-items:center;justify-content:space-between;gap:.5rem;font-size:13px;color:var(--text2);overflow:hidden}
+.st-bar{height:4px;background:var(--bg3);border-radius:2px;overflow:hidden}
+.st-bar i{display:block;height:100%;background:var(--gold);transition:width .25s}
+.st-prog,.st-count{font-size:11px;font-family:'DM Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--text3)}
+.st-topic{font-size:11px;font-family:'DM Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--gold-dim)}
+.st-box{display:flex;flex-direction:column;gap:.7rem}
+.st-card{font-size:18px;line-height:1.5;min-height:140px;display:flex;align-items:center;justify-content:center;text-align:center;padding:1.4rem 1.2rem;overflow-wrap:anywhere}
+.st-card.flip{border-color:var(--gold-dim);background:var(--bg3)}
+.st-two{display:flex;gap:.6rem}
+.st-two>button{flex:1}
+.st-miss{border-color:var(--danger);color:var(--danger)}
+.st-tf{flex:1;padding:1rem;font-size:17px;font-weight:500;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;min-height:56px}
+.st-tf.good,.st-opt.good{border-color:var(--success);background:rgba(92,191,138,.16);color:var(--text)}
+.st-tf.bad,.st-opt.bad{border-color:var(--danger);background:rgba(224,92,92,.14);color:var(--text)}
+.st-tf.lock{pointer-events:none}
+.st-fb{font-size:14px;line-height:1.55;min-height:1.4em}
+.st-fb.ok{color:var(--success)}
+.st-fb.no{color:var(--danger)}
+.st-fb.hint-on{color:var(--text2)}
+.st-src{font-size:11.5px;color:var(--text3)}
+.st-prob{font-size:15px;line-height:1.6;padding:.8rem 1rem;background:var(--bg2);border:1px solid var(--border2);border-radius:14px;overflow-x:auto;overflow-wrap:anywhere}
+.st-pt{font-size:13px;font-weight:500;color:var(--text2);margin-top:.3rem}
+.st-wk{font-size:14px;padding:.45rem .8rem;border-radius:10px;background:rgba(92,191,138,.14);color:var(--text);overflow-x:auto}
+.st-check{font-size:13px;line-height:1.5;padding:.55rem .8rem;border-radius:10px;background:rgba(200,169,110,.14);border:1px solid var(--border);color:var(--text)}
+.st-q{font-size:16px;font-weight:500;line-height:1.5;margin-top:.3rem}
+.st-opt{display:block;width:100%;text-align:left;font-size:15px;line-height:1.5;padding:.75rem .9rem;background:var(--bg2);border:1px solid var(--border);border-radius:12px;color:var(--text);cursor:pointer;min-height:48px;overflow-x:auto;overflow-wrap:anywhere}
+.st-opt:active{background:var(--bg3)}
+.st-opt.bad{pointer-events:none}
+.st-done{font-size:14px;color:var(--success)}
+.st-box .btn-secondary,.st-box .btn-primary{min-height:48px}
+.katex{font-size:1.05em}
+.katex-display{margin:.4em 0}
+.sheet .select{margin:0}
+.st-sheet{display:flex;flex-direction:column;gap:.9rem}
+.st-card-in{width:100%;overflow-wrap:anywhere}

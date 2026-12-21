@@ -41,6 +41,15 @@ If you don't want anyone who finds your script URL to be able to write to your s
 By default voice notes use your iPhone's built-in speech recognition, exactly like before. You can always fix words in the transcript before saving.
 If you want a stronger model when you're online, add an API key in **Settings → Voice transcription** (Groq has a free tier). Each new recording is then re-transcribed in the cloud — nothing to download. The key stays on your device.
 
+## Study tab (AI)
+The sixth tab turns school material into practice. Add photos, PDFs, Word/PowerPoint files or notes; Gemini suggests the subject and unit, you confirm, and it builds flashcards, true/false and step-by-step math (tap the next move from 3 choices, no typing, no calculator). Review items come back on a spaced schedule and mistakes show up under **Weak spots**. "My method" copies your own notation from a photo of your work.
+
+**Setup:** get a free key at aistudio.google.com/app/apikey and paste it in **Settings → Study (AI)**. The key stays on your device and is left out of exports. Only study material is sent to Google, never your journal. On the free tier Google may use what you send to improve its products. If a model name stops working, change it in the model box. PowerPoints made of pictures need to be exported as PDF first.
+
+## New phone / restore
+- **Journal entries:** redeploy `apps-script/Code.gs` as a new version (Deploy → Manage deployments → Edit → New version), then on the new phone use **Settings → Restore journal from Google Sheet**.
+- **To-dos, habits and Study:** use **Export** on the old phone and **Import** on the new one.
+
 ## Updating the app
 Edit the files and push to `main`. A GitHub Action bumps the cache version in `sw.js` automatically; the app picks up changes the next time it opens online.
 
@@ -48,6 +57,6 @@ Edit the files and push to `main`. A GitHub Action bumps the cache version in `s
 | | |
 |---|---|
 | `index.html`, `css/app.css` | the app shell and styles |
-| `js/` | one file per feature: `store` (data), `journal`, `checkin` + `dial`, `voice`, `habits`, `trends`, `sync`, `reminders`, `settings`, `theme`, `lock` |
+| `js/` | one file per feature: `study-data`, `study-ai`, `study-ui` (Study tab), `store` (data), `journal`, `checkin` + `dial`, `voice`, `habits`, `trends`, `sync`, `reminders`, `settings`, `theme`, `lock` |
 | `apps-script/Code.gs` | the Google Sheets / Drive / Calendar backend |
 | `sw.js`, `manifest.webmanifest`, `icons/` | offline support and install info |

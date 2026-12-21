@@ -29,11 +29,13 @@
     h += '<div class="set-sec"><div class="set-h">Tags</div><div class="card"><div id="s-tags"></div><button class="btn-small" id="s-tag-add" style="margin-top:.4rem">＋ New tag</button></div></div>';
     // Voice
     h += '<div class="set-sec"><div class="set-h">Voice transcription</div><div class="card" style="display:flex;flex-direction:column;gap:.8rem"><div class="hint">By default voice notes use your phone’s built-in speech recognition. When you’re online you can also let a better cloud model re-transcribe each recording (nothing to download). It needs your own API key — Groq has a free tier. The key stays on this device.</div><select class="select" id="s-cloud"><option value="off"' + (st.cloudProvider === 'off' ? ' selected' : '') + '>Phone speech recognition only</option><option value="groq"' + (st.cloudProvider === 'groq' ? ' selected' : '') + '>Cloud model — Groq (free tier)</option><option value="openai"' + (st.cloudProvider === 'openai' ? ' selected' : '') + '>Cloud model — OpenAI (paid)</option></select>' + (st.cloudProvider !== 'off' ? '<input type="password" class="input mono" id="s-cloudkey" placeholder="API key" value="' + esc(st.cloudKey) + '" autocomplete="off" style="font-size:12.5px">' : '') + '</div></div>';
+    // Study
+    h += '<div class="set-sec"><div class="set-h">Study (AI)</div><div class="card" style="display:flex;flex-direction:column;gap:.8rem"><div class="hint">Study questions are written by Google’s Gemini, which has a free tier. Make a key at aistudio.google.com/app/apikey and paste it here. The key stays on this device. Only send school material: on the free tier Google may use what you send to improve its models. Your journal is never sent.</div><input type="password" class="input mono" id="s-gem" placeholder="Gemini API key" value="' + esc(st.geminiKey || '') + '" autocomplete="off" style="font-size:12.5px"><div><div class="field-label">Model (leave blank unless it stops working)</div><input type="text" class="input mono" id="s-gemmodel" placeholder="gemini-2.5-flash" value="' + esc(st.geminiModel || '') + '" style="font-size:12.5px"></div></div></div>';
     // Lock & feel
     h += '<div class="set-sec"><div class="set-h">Lock &amp; feel</div><div class="card" style="display:flex;flex-direction:column;gap:.9rem"><div class="set-line"><div><div class="l">Lock again after being away</div><div class="d">Passcode screen when you come back to the app.</div></div><select class="select" id="s-lock" style="width:auto"><option value="0">Immediately</option><option value="1">1 minute</option><option value="5">5 minutes</option><option value="15">15 minutes</option><option value="60">1 hour</option><option value="-1">Only on app start</option></select></div><div class="set-line"><div><div class="l">Haptic feedback</div><div class="d">Little taps on the dial and buttons.</div></div>' + sw('s-hap', st.haptics) + '</div><div class="set-line"><div><div class="l">Ask my mood when I open the app</div><div class="d">Shows the mood dial at start unless you logged within this long.</div></div><select class="select" id="s-gap" style="width:auto"><option value="0">Every time</option><option value="2">2 hours</option><option value="4">4 hours</option><option value="8">8 hours</option><option value="24">1 day</option></select></div></div></div>';
     h += '<div class="set-sec"><div class="set-h">Rewards &amp; fun</div><div class="card" style="display:flex;flex-direction:column;gap:.9rem"><div class="set-line"><div><div class="l">Confetti</div><div class="d">When you finish something.</div></div>' + sw('s-conf', st.confetti !== false) + '</div><div class="set-line"><div><div class="l">Celebration sound</div><div class="d">Plays even in silent mode on iPhone (turn your volume up).</div></div>' + sw('s-snd', !!st.sound) + '</div>' + FX.map(f => '<div class="set-line"><div><div class="l">' + f[1] + '</div><div class="d">' + f[2] + '</div></div>' + sw('fx-' + f[0], ML.fx(f[0])) + '</div>').join('') + '<button class="btn-secondary" id="s-celeb">🎉 Try it</button></div></div>';
     // Data
-    h += '<div class="set-sec"><div class="set-h">Your data</div><div class="card" style="display:flex;flex-direction:column;gap:.7rem"><div class="hint" id="s-storage">Calculating storage…</div><button class="btn-secondary" id="s-export">Export backup (JSON)</button><button class="btn-secondary" id="s-import">Import backup</button></div><div class="hint" style="text-align:center">Moodlog v2 · everything is stored on this device' + (st.scriptUrl ? ' and backed up to your sheet' : '') + '</div></div>';
+    h += '<div class="set-sec"><div class="set-h">Your data</div><div class="card" style="display:flex;flex-direction:column;gap:.7rem"><div class="hint" id="s-storage">Calculating storage…</div><button class="btn-secondary" id="s-export">Export backup (JSON)</button><button class="btn-secondary" id="s-import">Import backup</button><button class="btn-secondary" id="s-restore">Restore journal from Google Sheet</button><div class="hint">Moving to a new phone: add your script URL above, then restore. To-dos, habits and Study come across with a backup file instead.</div></div><div class="hint" style="text-align:center">Moodlog v2 · everything is stored on this device' + (st.scriptUrl ? ' and backed up to your sheet' : '') + '</div></div>';
     body.innerHTML = h; wire(body); fillDynamic(body);
   }
 
@@ -99,6 +101,18 @@
     $('#s-tag-add', body).onclick = () => ML.newTagSheet(() => renderTags(body));
     $('#s-cloud', body).onchange = e => { S.settings.cloudProvider = e.target.value; ML.save('settings'); render(); };
     const ck = $('#s-cloudkey', body); if (ck) ck.onchange = e => { S.settings.cloudKey = e.target.value.trim(); ML.save('settings'); };
+    $('#s-gem', body).onchange = e => { S.settings.geminiKey = e.target.value.trim(); ML.save('settings'); ML.toast('Key saved on this phone'); };
+    $('#s-gemmodel', body).onchange = e => { S.settings.geminiModel = e.target.value.trim(); ML.save('settings'); };
+    $('#s-restore', body).onclick = async () => {
+      if (!S.settings.scriptUrl) return ML.toast('Add your script URL first');
+      if (!(await ML.confirm('Restore from your sheet?', 'This adds any entries from your Google Sheet that are not on this phone yet. Nothing on this phone is deleted.', 'Restore'))) return;
+      ML.toast('Restoring…', 6000);
+      try {
+        const j = await ML.sync.post({ action: 'listEntries' });
+        if (!j || !j.success) throw new Error(/unknown/i.test((j && j.error) || '') ? 'Your Apps Script is the old version. Update it (see README).' : ((j && j.error) || 'No reply from the script.'));
+        const n = ML.sync.restore(j.entries || []); ML.refreshHome(); render(); ML.toast('Restored ' + n + ' entr' + (n === 1 ? 'y' : 'ies'), 4000);
+      } catch (e) { ML.toast('⚠ ' + e.message, 5000); }
+    };
     $('#s-lock', body).onchange = e => { S.settings.lockAfter = +e.target.value; ML.save('settings'); };
     $('#s-gap', body).onchange = e => { S.settings.checkinGapHours = +e.target.value; ML.save('settings'); ML.renderJournal(); };
     $('#s-conf', body).onchange = e => { S.settings.confetti = e.target.checked; ML.save('settings'); };
@@ -108,8 +122,8 @@
     $('#s-hap', body).onchange = e => { S.settings.haptics = e.target.checked; ML.save('settings'); if (e.target.checked) ML.haptic('bump'); };
 
     $('#s-export', body).onclick = async () => {
-      const set = Object.assign({}, S.settings); delete set.cloudKey; delete set.scriptToken;
-      const data = JSON.stringify({ app: 'moodlog', version: 2, exportedAt: new Date().toISOString(), settings: set, entries: S.entries, todos: S.todos, game: S.game, habits: S.habits, habitLog: S.habitLog, tags: S.tags }, null, 1);
+      const set = Object.assign({}, S.settings); delete set.cloudKey; delete set.scriptToken; delete set.geminiKey;
+      const data = JSON.stringify({ app: 'moodlog', version: 2, exportedAt: new Date().toISOString(), settings: set, entries: S.entries, todos: S.todos, game: S.game, habits: S.habits, habitLog: S.habitLog, tags: S.tags, study: S.study }, null, 1);
       const file = new File([data], 'moodlog-backup-' + ML.todayKey() + '.json', { type: 'application/json' });
       try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Moodlog backup' }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
       const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
@@ -125,6 +139,14 @@
         (d.todos || []).forEach(t => { if (!has(S.todos, t.id)) { S.todos.push(t); n++; } });
         (d.habits || []).forEach(h => { if (!has(S.habits, h.id)) S.habits.push(h); });
         Object.keys(d.habitLog || {}).forEach(k => { const a = S.habitLog[k] || []; S.habitLog[k] = [...new Set([...a, ...d.habitLog[k]])]; });
+        if (d.study) {
+          const ds = d.study, SS = S.study;
+          (ds.subjects || []).forEach(x => { if (!SS.subjects.some(y => y.id === x.id)) { SS.subjects.push(x); n++; } });
+          (ds.units || []).forEach(x => { if (!SS.units.some(y => y.id === x.id)) { SS.units.push(x); n++; } });
+          Object.keys(ds.srs || {}).forEach(k => { if (!SS.srs[k]) SS.srs[k] = ds.srs[k]; });
+          Object.keys(ds.weak || {}).forEach(k => { const w = SS.weak[k] || (SS.weak[k] = {}); Object.keys(ds.weak[k]).forEach(t => { if (!w[t]) w[t] = ds.weak[k][t]; }); });
+          ML.study.save();
+        }
         ['tags', 'entries', 'todos', 'habits', 'habitLog'].forEach(ML.save); ML.refreshHome(); ML.toast('Imported ' + n + ' new items'); render();
       } catch (e) { ML.toast('That file isn’t a Moodlog backup'); }
     });

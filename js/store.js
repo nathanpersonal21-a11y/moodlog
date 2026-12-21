@@ -13,7 +13,7 @@
   const defaultSettings = () => ({
     theme: 'midnight', bgDim: 55, bgBlur: 6, hasBg: false, hasIcon: false,
     scriptUrl: '', scriptToken: '', fx: {}, haptics: true, lockAfter: 5, checkinGapHours: 4, confetti: true, sound: false,
-    cloudProvider: 'off', cloudKey: '',
+    cloudProvider: 'off', cloudKey: '', geminiKey: '', geminiModel: '',
     reminders: { enabled: false, same: true, time: '20:00', days: Array.from({ length: 7 }, () => ({ on: true, time: '20:00' })), lastSync: 0 }
   });
 

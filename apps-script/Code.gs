@@ -22,7 +22,7 @@ const SECRET = '';
 // OPTIONAL: leave empty when this script was created from inside your Google Sheet (Extensions → Apps Script).
 const SHEET_ID = '';
 
-const VERSION = '4';
+const VERSION = '5';
 const SHEET_NAME = 'Entries';
 const DRIVE_FOLDER_NAME = 'Moodlog Audio';
 const HEADERS = ['Timestamp (ISO)', 'Timestamp (Readable)', 'Mood Score', 'Mood Label', 'Entry Type', 'Written Text', 'Voice Transcript', 'Latitude', 'Longitude', 'GPS Accuracy (m)', 'Audio Drive URL', 'Image'];
@@ -54,6 +54,7 @@ function doPost(e) {
       case 'deleteEntry': return json_(markDeleted_(p));
       case 'uploadAudio':
       case 'uploadImage': return json_(upload_(p));
+      case 'listEntries': return json_(listEntries_());
       case 'setReminders': return json_(setReminders_(p));
       case 'testReminder': return json_(testReminder_(p));
       default: return json_({ success: false, error: 'Unknown action: ' + p.action });
@@ -144,6 +145,32 @@ function markDeleted_(p) {
     sh.getRange(row, 1).setNote('Deleted in Moodlog ' + new Date().toISOString());
   }
   return { success: true, found: !!row };
+}
+
+// Reads the whole sheet back so Moodlog can restore your journal on a new phone. Deleted (struck-through) rows are skipped.
+function listEntries_() {
+  const sh = getSheet_(), last = sh.getLastRow();
+  if (last < 2) return { success: true, entries: [] };
+  const n = last - 1, rng = sh.getRange(2, 1, n, NCOL);
+  const vals = rng.getValues(), forms = rng.getFormulas(), lines = sh.getRange(2, 1, n, 1).getFontLines();
+  const noteF = sh.getRange(2, 6, n, 1).getNotes(), noteG = sh.getRange(2, 7, n, 1).getNotes();
+  const url = f => { const m = /HYPERLINK\("([^"]+)"/.exec(f || ''); return m ? m[1] : ''; };
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const r = vals[i]; if (r[0] === '' || r[0] === null) continue;
+    if (lines[i][0] === 'line-through') continue;
+    const d = (r[0] instanceof Date) ? r[0] : new Date(String(r[0])); if (isNaN(d.getTime())) continue;
+    let text = String(r[5] || ''), tags = '', tr = String(r[6] || '');
+    const note = noteF[i][0] || '';
+    if (note) {
+      let t = note; const ti = t.lastIndexOf('🏷 Tags: ');
+      if (ti >= 0) { tags = t.slice(ti + '🏷 Tags: '.length).trim(); t = t.slice(0, ti); }
+      text = t.replace(/^\s*📝 Full entry:\s*/, '').trim();
+    }
+    const noteT = noteG[i][0] || ''; if (noteT) tr = noteT.replace(/^\s*🎙 Full transcript:\s*/, '').trim();
+    out.push({ timestamp: d.toISOString(), mood: r[2], label: r[3], type: r[4], text: text, transcript: tr, tags: tags, lat: r[7], lon: r[8], acc: r[9], driveUrl: url(forms[i][10]), imageUrl: url(forms[i][11]) });
+  }
+  return { success: true, entries: out };
 }
 
 // One-time clean-up for rows written by the earlier version (v2/v3), which put data in extra columns on the right.

@@ -5,7 +5,7 @@
   ML.showTab = t => {
     ML.$$('.tab').forEach(x => x.classList.toggle('active', x.dataset.tab === t));
     ML.$$('.tab-panel').forEach(x => x.classList.toggle('active', x.id === 'tab-' + t));
-    if (t === 'journal') ML.renderJournal(); else if (t === 'todo') ML.renderTodo(); else if (t === 'trends') ML.renderTrends(); else if (t === 'habits') { ML.resetHabitsDay(); ML.renderHabits(); } else if (t === 'settings') ML.renderSettings();
+    if (t === 'journal') ML.renderJournal(); else if (t === 'todo') ML.renderTodo(); else if (t === 'trends') ML.renderTrends(); else if (t === 'habits') { ML.resetHabitsDay(); ML.renderHabits(); } else if (t === 'study') ML.study.render(); else if (t === 'settings') ML.renderSettings();
     ML.haptic('tick');
   };
 
@@ -47,8 +47,8 @@
     iphone();
     await ML.loadStore();
     ML.applyTheme(); ML.applyBackground(); ML.applyIcon();
-    ML.lock.init(); ML.initJournal(); ML.initVoice(); ML.sync.init(); ML.initTodo(); ML.initRewards();
-    ML.$$('.tab').forEach(t => t.addEventListener('click', () => ML.showTab(t.dataset.tab)));
+    ML.lock.init(); ML.initJournal(); ML.initVoice(); ML.sync.init(); ML.initTodo(); ML.initRewards(); ML.study.init();
+    ML.$$('.tab').forEach(t => t.addEventListener('click', () => { const was = ML.$('.tab.active'); ML.showTab(t.dataset.tab); if (t.dataset.tab === 'study' && was && was.dataset.tab === 'study') ML.study.home(); }));
     const badge = $('#mood-badge'); badge.addEventListener('click', () => ML.openCompose());
     badge.addEventListener('keydown', e => { if (e.key === 'Enter') badge.click(); });
     ML.refreshHome();

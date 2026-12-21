@@ -76,6 +76,21 @@
     ML.save('queue');
   };
 
+  // new phone: pull entries from the sheet that this device doesn't have yet
+  ML.sync.restore = list => {
+    let n = 0;
+    (list || []).forEach(r => {
+      const ts = Date.parse(r.timestamp); if (isNaN(ts)) return;
+      if (S.entries.some(e => Math.abs(e.ts - ts) <= 1)) return;
+      const tags = String(r.tags || '').split(',').map(x => x.trim()).filter(Boolean).map(nm => ML.data.addTag(nm)).filter(Boolean).map(t => t.id);
+      const hasLoc = r.lat !== '' && r.lat != null && r.lon !== '' && r.lon != null && !isNaN(+r.lat);
+      S.entries.push({ id: ML.uid(), ts, updatedAt: ts, type: /voice/i.test(r.type || '') ? 'voice' : 'text', mood: Number(r.mood) || 50, moodLabel: r.label || '', text: r.text || '', transcript: r.transcript || '', tags, loc: hasLoc ? { lat: +r.lat, lon: +r.lon, acc: +r.acc || 0 } : null, photoId: null, audioId: null, imageUrl: r.imageUrl || null, driveUrl: r.driveUrl || null, synced: true });
+      n++;
+    });
+    if (n) { ML.save('entries'); ML.save('tags'); }
+    return n;
+  };
+
   ML.sync.ping = async () => { const j = await post({ action: 'ping' }); return j; };
   ML.sync.init = () => {
     window.addEventListener('online', () => { ML.toast('Back online — backing up…'); ML.sync.flush(); });
